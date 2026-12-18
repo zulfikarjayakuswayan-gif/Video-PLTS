@@ -1,0 +1,37 @@
+{
+  "fps": 30,
+  "lines": [
+    "Sunlight carries energy to Earth in tiny packets of light called photons.",
+    "In a solar cell, photons free electrons, creating a flow of direct current.",
+    "Cells form modules, and modules in series form strings that raise the DC voltage.",
+    "The inverter converts DC into AC, synchronized with the grid at fifty hertz.",
+    "A transformer steps up the voltage, and the grid delivers the power.",
+    "Finally, the electricity reaches homes and businesses. Sunlight has become power."
+  ],
+  "durations_s": [
+    4.59,
+    5.0,
+    5.26,
+    4.95,
+    4.35,
+    5.22
+  ],
+  "scene_frames": [
+    180,
+    193,
+    200,
+    191,
+    173,
+    199
+  ],
+  "starts": [
+    0,
+    180,
+    373,
+    573,
+    764,
+    937
+  ],
+  "total": 1136,
+  "lead_s": 0.4
+}
