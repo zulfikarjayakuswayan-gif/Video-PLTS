@@ -42,9 +42,14 @@ for i, text in enumerate(LINES):
     wav = os.path.join(OUT, f"line{i}.wav")
     samples, sr = kokoro.create(text, voice=VOICE, speed=SPEED, lang="en-us")
     data = np.asarray(samples, dtype=np.float32)
-    # resample to SR (linear interpolation is fine for speech at 24k -> 44.1k)
-    n_out = int(len(data) * SR / sr)
-    data = np.interp(np.linspace(0, len(data) - 1, n_out), np.arange(len(data)), data).astype(np.float32)
+    # high-quality resample (soxr) via ffmpeg, data passed through temp WAV files
+    raw, rs = os.path.join(OUT, f"raw{i}.wav"), os.path.join(OUT, f"rs{i}.wav")
+    with wave.open(raw, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes((np.clip(data, -1, 1) * 32767).astype(np.int16).tobytes())
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", raw, "-ar", str(SR), "-af", "aresample=resampler=soxr", rs], check=True)
+    with wave.open(rs, "rb") as w:
+        data = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
     idx = np.where(np.abs(data) > 0.01)[0]
     start_i = max(0, (idx[0] if len(idx) else 0) - int(0.05 * SR))
     end_i = (idx[-1] if len(idx) else len(data)) + int(0.15 * SR)

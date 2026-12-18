@@ -74,8 +74,8 @@ t = np.arange(int(L * SR)) / SR
 sweep = np.sin(2 * np.pi * (500 * t + 160 * t ** 2)) * (0.5 + 0.5 * np.sin(2 * np.pi * 6 * t))
 sweep *= np.sin(np.pi * np.clip(t / L, 0, 1)) ** 2
 add(sfx, s0 + 0.3, sweep, 0.10)
-air = lowpass(rng.standard_normal(int(L * SR)), 12) * np.sin(np.pi * np.clip(t / L, 0, 1))
-add(sfx, s0 + 0.3, air, 0.8)
+air = lowpass(rng.standard_normal(int(L * SR)), 150) * np.sin(np.pi * np.clip(t / L, 0, 1))
+add(sfx, s0 + 0.3, air, 1.2)
 
 # scene 2: electron pings + lamp rise
 s1 = starts[1]
@@ -102,12 +102,6 @@ L = frames[3] / FPS
 t = np.arange(int(L * SR)) / SR
 mains = np.sin(2 * np.pi * 50 * t) + 0.5 * np.sin(2 * np.pi * 100 * t) + 0.3 * np.sin(2 * np.pi * 150 * t)
 add(sfx, s3, mains * np.minimum(1, t / 1.0) * np.minimum(1, (L - t) / 0.6), 0.10)
-tt = 0.5
-while tt < L - 0.5:
-    m = int(0.02 * SR)
-    tk = np.exp(-200 * np.arange(m) / SR) * np.sin(2 * np.pi * 1800 * np.arange(m) / SR)
-    add(sfx, s3 + tt, tk, 0.05)
-    tt += 4 / FPS
 
 # scene 5: transformer hum + whoosh along the line + window pops
 s4 = starts[4]
@@ -115,11 +109,11 @@ L = frames[4] / FPS
 t = np.arange(int(L * SR)) / SR
 tr = np.sin(2 * np.pi * 100 * t) + 0.6 * np.sin(2 * np.pi * 200 * t) + 0.25 * np.sin(2 * np.pi * 300 * t)
 add(sfx, s4, tr * np.minimum(1, t / 0.8) * np.minimum(1, (L - t) / 0.6), 0.10)
-w = lowpass(rng.standard_normal(int(1.6 * SR)), 30)
+w = lowpass(rng.standard_normal(int(1.6 * SR)), 150)
 tw = np.arange(len(w)) / SR
-add(sfx, s4 + 0.9, w * np.sin(np.pi * tw / 1.6) ** 2, 1.4)
+add(sfx, s4 + 0.9, w * np.sin(np.pi * tw / 1.6) ** 2, 2.0)
 for i in range(14):
-    add(sfx, s4 + 2.0 + i * 0.13, tone(1200 + 90 * i, 0.15, decay=18, harm=(1.0,)), 0.05)
+    add(sfx, s4 + 2.0 + i * 0.13, tone(1200 + 90 * i, 0.2, decay=12, harm=(1.0,), attack=0.02), 0.03)
 
 # scene 6: lamp "ting" and warm resolve chord
 s5 = starts[5]
@@ -135,7 +129,8 @@ for i in range(len(timing["lines"])):
     add(voice, starts[i] + timing["lead_s"], x, 1.0)
 
 # ------------------------------------------------------------------ mix
-mix = music * 0.55 + sfx * 0.8 + voice * 1.5
+bed = lowpass(music * 0.55 + sfx * 0.8, 4)
+mix = bed + voice * 1.5
 mix = mix[: int(total_s * SR)]
 fi, fo = int(0.3 * SR), int(1.2 * SR)
 mix[:fi] *= np.linspace(0, 1, fi)
