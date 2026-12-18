@@ -9,29 +9,29 @@
     "Finally, the electricity reaches homes and businesses. Sunlight has become power."
   ],
   "durations_s": [
-    4.59,
-    5.0,
-    5.26,
+    4.44,
     4.95,
-    4.35,
-    5.22
+    5.44,
+    5.25,
+    3.75,
+    5.32
   ],
   "scene_frames": [
-    180,
-    193,
-    200,
+    176,
     191,
-    173,
-    199
+    206,
+    200,
+    155,
+    202
   ],
   "starts": [
     0,
-    180,
-    373,
+    176,
+    367,
     573,
-    764,
-    937
+    773,
+    928
   ],
-  "total": 1136,
+  "total": 1130,
   "lead_s": 0.4
 }

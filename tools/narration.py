@@ -1,7 +1,8 @@
-"""Offline English narration with ffmpeg's built-in flite engine.
+"""Offline English narration with Kokoro (ONNX, runs locally on CPU).
 
-The text is passed to ffmpeg through a text FILE (never interpolated into a
-shell string), so no quoting or injection issues. Nothing leaves the machine.
+Run with a Python that has kokoro-onnx installed. Set KOKORO_DIR to the folder
+holding kokoro-v1.0.onnx and voices-v1.0.bin. Text is passed as a Python
+string, never through a shell. Nothing leaves the machine.
 """
 import json
 import math
@@ -23,33 +24,36 @@ LINES = [
     "A transformer steps up the voltage, and the grid delivers the power.",
     "Finally, the electricity reaches homes and businesses. Sunlight has become power.",
 ]
-VOICE = "slt"
 SR = 44100
 FPS = 30
 LEAD_S = 0.4   # narration starts 0.4 s into each scene
 TAIL_S = 1.0   # silence after narration before the next scene
 MIN_FRAMES = 150
 
+from kokoro_onnx import Kokoro
+
+MODEL_DIR = os.environ.get("KOKORO_DIR", "/home/claude/tts-models")
+VOICE = os.environ.get("KOKORO_VOICE", "af_heart")
+SPEED = float(os.environ.get("KOKORO_SPEED", "0.95"))
+kokoro = Kokoro(os.path.join(MODEL_DIR, "kokoro-v1.0.onnx"), os.path.join(MODEL_DIR, "voices-v1.0.bin"))
+
 durations = []
 for i, text in enumerate(LINES):
-    txt = os.path.join(OUT, f"line{i}.txt")
     wav = os.path.join(OUT, f"line{i}.wav")
-    with open(txt, "w", encoding="utf-8") as fh:
-        fh.write(text)
-    subprocess.run(
-        [
-            "ffmpeg", "-y", "-loglevel", "error",
-            "-f", "lavfi", "-i", f"flite=textfile={txt}:voice={VOICE}",
-            "-t", "14", "-ar", str(SR), "-ac", "1", wav,
-        ],
-        check=True,
-    )
-    with wave.open(wav, "rb") as w:
-        data = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float32) / 32768
+    samples, sr = kokoro.create(text, voice=VOICE, speed=SPEED, lang="en-us")
+    data = np.asarray(samples, dtype=np.float32)
+    # resample to SR (linear interpolation is fine for speech at 24k -> 44.1k)
+    n_out = int(len(data) * SR / sr)
+    data = np.interp(np.linspace(0, len(data) - 1, n_out), np.arange(len(data)), data).astype(np.float32)
     idx = np.where(np.abs(data) > 0.01)[0]
-    end = (idx[-1] if len(idx) else len(data)) + int(0.15 * SR)
-    data = data[:end]
-    pcm = (data * 32767).astype(np.int16)
+    start_i = max(0, (idx[0] if len(idx) else 0) - int(0.05 * SR))
+    end_i = (idx[-1] if len(idx) else len(data)) + int(0.15 * SR)
+    data = data[start_i:end_i]
+    # gentle fades to avoid clicks
+    f = int(0.01 * SR)
+    data[:f] *= np.linspace(0, 1, f)
+    data[-f:] *= np.linspace(1, 0, f)
+    pcm = (np.clip(data, -1, 1) * 32767).astype(np.int16)
     with wave.open(wav, "wb") as w:
         w.setnchannels(1)
         w.setsampwidth(2)

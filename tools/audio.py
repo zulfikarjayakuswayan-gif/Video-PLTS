@@ -135,7 +135,7 @@ for i in range(len(timing["lines"])):
     add(voice, starts[i] + timing["lead_s"], x, 1.0)
 
 # ------------------------------------------------------------------ mix
-mix = music * 0.55 + sfx * 0.8 + voice * 1.0
+mix = music * 0.55 + sfx * 0.8 + voice * 1.5
 mix = mix[: int(total_s * SR)]
 fi, fo = int(0.3 * SR), int(1.2 * SR)
 mix[:fi] *= np.linspace(0, 1, fi)
